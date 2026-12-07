@@ -1,0 +1,111 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Find IT – Verloren oder gefunden?</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <header class="navbar">
+        <a href="/" class="logo">Find<span>IT</span></a>
+
+        <nav>
+            <a href="/">Startseite</a>
+            <a href="#anzeigen">Anzeigen</a>
+            <a href="/erstellen" class="button-nav">Anzeige erstellen</a>
+        </nav>
+    </header>
+
+    <main>
+
+        <section class="hero">
+            <p class="eyebrow">VERLOREN? GEFUNDEN? WIEDERGEFUNDEN!</p>
+
+            <h1>Finde, was du<br>verloren hast.</h1>
+
+            <p class="hero-text">
+                Durchsuche verlorene und gefundene Gegenstände
+                oder hilf anderen dabei, ihre Sachen wiederzufinden.
+            </p>
+
+            <form class="search-form" action="/" method="GET">
+                <input
+                    type="text"
+                    name="suche"
+                    placeholder="Was suchst du? z. B. Schlüssel, Rucksack ..."
+                >
+                <button type="submit">Suchen</button>
+            </form>
+
+            <a href="/erstellen" class="create-link">
+                Einen Gegenstand melden →
+            </a>
+        </section>
+
+        <section class="listings" id="anzeigen">
+
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">ÜBERSICHT</p>
+                    <h2>Aktuelle Anzeigen</h2>
+                </div>
+
+                <span class="listing-count">
+                    {{ gegenstaende|length }} Anzeigen
+                </span>
+            </div>
+
+            <div class="listing-grid">
+
+                {% for item in gegenstaende %}
+
+                <article class="listing-card">
+
+                    <div class="item-placeholder">
+                        <span>Kein Bild vorhanden</span>
+                    </div>
+
+                    <div class="listing-content">
+
+                        <span class="status
+                            {% if item.status == 'Gefunden' %}
+                                found
+                            {% else %}
+                                missing
+                            {% endif %}">
+                            {{ item.status }}
+                        </span>
+
+                        <h3>{{ item.titel }}</h3>
+
+                        <p class="description">
+                            {{ item.beschreibung }}
+                        </p>
+
+                        <div class="listing-info">
+                            <span>📍 {{ item.ort }}</span>
+                            <span>📅 {{ item.datum }}</span>
+                        </div>
+
+                    </div>
+
+                </article>
+
+                {% endfor %}
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer>
+        <p>Find IT – Gemeinsam verlorene Gegenstände wiederfinden.</p>
+    </footer>
+
+</body>
+</html>
