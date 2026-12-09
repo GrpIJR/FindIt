@@ -155,14 +155,24 @@ body {
     border: 1px solid #e8ebf0;
 }
 
-.item-placeholder {
+.item-placeholder,
+.item-image {
+    width: 100%;
     height: 190px;
+}
+
+.item-placeholder {
     background-color: #e9edf4;
     display: flex;
     align-items: center;
     justify-content: center;
     color: #8994a6;
     font-size: 14px;
+}
+
+.item-image {
+    display: block;
+    object-fit: cover;
 }
 
 .listing-content {
@@ -214,6 +224,174 @@ body {
     font-size: 15px;
 }
 
+/* Formularseite */
+
+.form-page {
+    max-width: 850px;
+    margin: 0 auto;
+    padding: 55px 20px 75px;
+}
+
+.form-heading {
+    text-align: center;
+    margin-bottom: 35px;
+}
+
+.form-heading h1 {
+    font-size: 36px;
+    margin-bottom: 12px;
+}
+
+.form-heading > p:last-child {
+    color: #647087;
+    line-height: 1.5;
+}
+
+.listing-form {
+    background-color: white;
+    padding: 35px;
+    border-radius: 14px;
+    border: 1px solid #e8ebf0;
+    box-shadow: 0 5px 25px rgba(0,0,0,0.04);
+}
+
+.form-section {
+    margin-bottom: 35px;
+    padding-bottom: 30px;
+    border-bottom: 1px solid #e8ebf0;
+}
+
+.form-section h2 {
+    font-size: 21px;
+    margin-bottom: 22px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 20px;
+    flex: 1;
+}
+
+.form-group:last-child {
+    margin-bottom: 0;
+}
+
+.form-group label {
+    font-size: 14px;
+    font-weight: bold;
+    margin-bottom: 9px;
+    color: #354258;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+    width: 100%;
+    padding: 13px 14px;
+    border: 1px solid #dce1e9;
+    border-radius: 8px;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    color: #202b3c;
+    background-color: white;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+    outline: none;
+    border-color: #3978e8;
+    box-shadow: 0 0 0 3px rgba(57,120,232,0.1);
+}
+
+.form-group textarea {
+    resize: vertical;
+    min-height: 120px;
+    line-height: 1.5;
+}
+
+.form-group input[type="file"] {
+    padding: 12px;
+    background-color: #f8faff;
+}
+
+.form-row {
+    display: flex;
+    gap: 20px;
+}
+
+.form-hint {
+    margin-top: 9px;
+    color: #8994a6;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 15px;
+}
+
+.cancel-button,
+.submit-button {
+    padding: 13px 22px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.cancel-button {
+    color: #46536a;
+    background-color: #eef1f6;
+}
+
+.submit-button {
+    color: white;
+    background-color: #3978e8;
+    border: none;
+}
+
+.submit-button:hover,
+.search-form button:hover {
+    background-color: #2864cc;
+}
+
+.required-hint {
+    margin-top: 20px;
+    color: #8994a6;
+    font-size: 12px;
+}
+
+/* Meldungen */
+
+.flash-container {
+    max-width: 850px;
+    margin: 20px auto;
+    padding: 0 20px;
+}
+
+.flash-message {
+    padding: 14px 18px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    font-size: 14px;
+}
+
+.flash-message.success {
+    background-color: #e2f6eb;
+    color: #16834b;
+}
+
+.flash-message.error {
+    background-color: #fff0ef;
+    color: #bd3b32;
+}
+
 /* Footer */
 
 footer {
@@ -227,6 +405,7 @@ footer {
 /* Smartphone-Ansicht */
 
 @media (max-width: 800px) {
+
     .listing-grid {
         grid-template-columns: repeat(2, 1fr);
     }
@@ -245,6 +424,7 @@ footer {
 }
 
 @media (max-width: 550px) {
+
     .listing-grid {
         grid-template-columns: 1fr;
     }
@@ -254,8 +434,36 @@ footer {
         gap: 20px;
     }
 
+    .navbar nav {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
     .search-form {
         flex-direction: column;
         gap: 8px;
+    }
+
+    .listing-form {
+        padding: 22px 18px;
+    }
+
+    .form-heading h1 {
+        font-size: 29px;
+    }
+
+    .form-row {
+        flex-direction: column;
+        gap: 0;
+    }
+
+    .form-actions {
+        flex-direction: column-reverse;
+    }
+
+    .cancel-button,
+    .submit-button {
+        width: 100%;
+        text-align: center;
     }
 }

@@ -1,0 +1,351 @@
+
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Anzeige erstellen – Find IT</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <header class="navbar">
+
+        <a href="{{ url_for('index') }}" class="logo">
+            Find<span>IT</span>
+        </a>
+
+        <nav>
+
+            <a href="{{ url_for('index') }}">
+                Startseite
+            </a>
+
+            <span class="nav-user">
+                Hallo, {{ session.get("first_name") }}!
+            </span>
+
+            <a href="{{ url_for('logout') }}" class="button-nav">
+                Abmelden
+            </a>
+
+        </nav>
+
+    </header>
+
+
+    <main class="form-page">
+
+        <div class="form-heading">
+
+            <p class="eyebrow">FINDE ODER MELDE EINEN GEGENSTAND</p>
+
+            <h1>Anzeige erstellen</h1>
+
+            <p>
+                Teile anderen mit, was du verloren oder gefunden hast.
+            </p>
+
+        </div>
+
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+
+                <div class="flash-container">
+
+                    {% for category, message in messages %}
+
+                        <div class="flash-message {{ category }}">
+                            {{ message }}
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            {% endif %}
+        {% endwith %}
+
+
+        <form class="listing-form"
+              method="POST"
+              enctype="multipart/form-data">
+
+            <section class="form-section">
+
+                <h2>Art der Anzeige</h2>
+
+                <div class="form-group">
+
+                    <label for="type">
+                        Was möchtest du melden? *
+                    </label>
+
+                    <select id="type" name="type" required>
+
+                        <option value="">
+                            Bitte auswählen
+                        </option>
+
+                        <option value="verloren">
+                            Ich habe etwas verloren
+                        </option>
+
+                        <option value="gefunden">
+                            Ich habe etwas gefunden
+                        </option>
+
+                    </select>
+
+                </div>
+
+            </section>
+
+
+            <section class="form-section">
+
+                <h2>Informationen zum Gegenstand</h2>
+
+                <div class="form-group">
+
+                    <label for="title">
+                        Titel *
+                    </label>
+
+                    <input
+                        type="text"
+                        id="title"
+                        name="title"
+                        maxlength="255"
+                        placeholder="z. B. Schwarzer Rucksack"
+                        required
+                    >
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label for="description">
+                        Beschreibung
+                    </label>
+
+                    <textarea
+                        id="description"
+                        name="description"
+                        rows="5"
+                        placeholder="Beschreibe den Gegenstand möglichst genau ..."
+                    ></textarea>
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label for="category_id">
+                        Kategorie *
+                    </label>
+
+                    <select
+                        id="category_id"
+                        name="category_id"
+                        required
+                    >
+
+                        <option value="">
+                            Bitte Kategorie auswählen
+                        </option>
+
+                        {% for category in categories %}
+
+                            <option value="{{ category.id }}">
+                                {{ category.name }}
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label for="brand">
+                        Marke (optional)
+                    </label>
+
+                    <input
+                        type="text"
+                        id="brand"
+                        name="brand"
+                        maxlength="100"
+                        placeholder="z. B. Nike, Apple, Samsung ..."
+                    >
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label for="date_occurred">
+                        Wann verloren oder gefunden? *
+                    </label>
+
+                    <input
+                        type="date"
+                        id="date_occurred"
+                        name="date_occurred"
+                        required
+                    >
+
+                </div>
+
+            </section>
+
+
+            <section class="form-section">
+
+                <h2>Ort</h2>
+
+                <div class="form-group">
+
+                    <label for="location_name">
+                        Bezeichnung des Ortes *
+                    </label>
+
+                    <input
+                        type="text"
+                        id="location_name"
+                        name="location_name"
+                        maxlength="255"
+                        placeholder="z. B. Hauptbahnhof, Park, Einkaufszentrum ..."
+                        required
+                    >
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label for="street">
+                        Straße und Hausnummer
+                    </label>
+
+                    <input
+                        type="text"
+                        id="street"
+                        name="street"
+                        maxlength="255"
+                        placeholder="z. B. Hauptstraße 10"
+                    >
+
+                </div>
+
+
+                <div class="form-row">
+
+                    <div class="form-group">
+
+                        <label for="postal_code">
+                            Postleitzahl
+                        </label>
+
+                        <input
+                            type="text"
+                            id="postal_code"
+                            name="postal_code"
+                            maxlength="20"
+                            placeholder="z. B. 20095"
+                        >
+
+                    </div>
+
+
+                    <div class="form-group">
+
+                        <label for="city">
+                            Stadt *
+                        </label>
+
+                        <input
+                            type="text"
+                            id="city"
+                            name="city"
+                            maxlength="100"
+                            placeholder="z. B. Hamburg"
+                            required
+                        >
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <section class="form-section">
+
+                <h2>Bilder</h2>
+
+                <div class="form-group">
+
+                    <label for="images">
+                        Bilder hochladen (optional)
+                    </label>
+
+                    <input
+                        type="file"
+                        id="images"
+                        name="images"
+                        accept=".jpg,.jpeg,.png,.webp"
+                        multiple
+                    >
+
+                    <p class="form-hint">
+                        Maximal 5 Bilder. Erlaubt sind JPG, JPEG, PNG
+                        und WEBP. Insgesamt maximal 25 MB.
+                    </p>
+
+                </div>
+
+            </section>
+
+
+            <div class="form-actions">
+
+                <a href="{{ url_for('index') }}" class="cancel-button">
+                    Abbrechen
+                </a>
+
+                <button type="submit" class="submit-button">
+                    Anzeige veröffentlichen
+                </button>
+
+            </div>
+
+            <p class="required-hint">
+                * Pflichtfelder
+            </p>
+
+        </form>
+
+    </main>
+
+
+    <footer>
+
+        <p>
+            Find IT – Gemeinsam verlorene Gegenstände wiederfinden.
+        </p>
+
+    </footer>
+
+</body>
+</html>

@@ -1,5 +1,7 @@
 
 import os
+import uuid
+from datetime import datetime
 
 from flask import (
     Flask,
@@ -24,6 +26,53 @@ app.secret_key = os.getenv("SECRET_KEY")
 
 if not app.secret_key:
     raise RuntimeError("SECRET_KEY fehlt in der .env-Datei!")
+
+# Einstellungen für Bild-Uploads
+app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024
+
+UPLOAD_FOLDER = os.path.join(app.root_path, "static", "uploads")
+ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
+
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+
+
+# --------------------------------------------------
+# HILFSFUNKTIONEN
+# --------------------------------------------------
+
+def load_categories():
+
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_connection()
+        cursor = connection.cursor(dictionary=True)
+
+        cursor.execute("""
+            SELECT id, name
+            FROM categories
+            ORDER BY name ASC
+        """)
+
+        return cursor.fetchall()
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        if connection and connection.is_connected():
+            connection.close()
+
+
+def allowed_image(filename):
+
+    if "." not in filename:
+        return False
+
+    extension = filename.rsplit(".", 1)[1].lower()
+
+    return extension in ALLOWED_EXTENSIONS
 
 
 # --------------------------------------------------
@@ -74,7 +123,16 @@ def index():
                 COALESCE(
                     items.description,
                     ''
-                ) AS beschreibung
+                ) AS beschreibung,
+
+                (
+                    SELECT item_images.image
+                    FROM item_images
+                    WHERE item_images.item_id = items.id
+                    ORDER BY item_images.sort_order ASC,
+                             item_images.id ASC
+                    LIMIT 1
+                ) AS bild
 
             FROM items
 
@@ -106,6 +164,278 @@ def index():
 
         if connection and connection.is_connected():
             connection.close()
+
+
+# --------------------------------------------------
+# ANZEIGE ERSTELLEN
+# --------------------------------------------------
+
+@app.route("/erstellen", methods=["GET", "POST"])
+def create_item():
+
+    # Nur angemeldete Benutzer dürfen Anzeigen erstellen
+    if "user_id" not in session:
+        flash("Bitte melde dich zuerst an.", "error")
+        return redirect(url_for("login"))
+
+    try:
+        categories = load_categories()
+
+    except Exception as error:
+        print("Fehler beim Laden der Kategorien:", error)
+        flash("Kategorien konnten nicht geladen werden.", "error")
+        return redirect(url_for("index"))
+
+    if request.method == "POST":
+
+        # Formulardaten auslesen
+        item_type = request.form.get("type", "").strip()
+        title = request.form.get("title", "").strip()
+        description = request.form.get("description", "").strip()
+        category_id = request.form.get("category_id", "").strip()
+        brand = request.form.get("brand", "").strip()
+        date_occurred = request.form.get("date_occurred", "").strip()
+
+        location_name = request.form.get("location_name", "").strip()
+        street = request.form.get("street", "").strip()
+        postal_code = request.form.get("postal_code", "").strip()
+        city = request.form.get("city", "").strip()
+
+        images = [
+            image for image in request.files.getlist("images")
+            if image and image.filename
+        ]
+
+        # Pflichtfelder überprüfen
+        if not all([
+            item_type,
+            title,
+            category_id,
+            date_occurred,
+            location_name,
+            city
+        ]):
+            flash("Bitte fülle alle Pflichtfelder aus.", "error")
+
+            return render_template(
+                "create.html",
+                categories=categories
+            )
+
+        # Gegenstandstyp überprüfen
+        if item_type not in ["verloren", "gefunden"]:
+            flash("Bitte wähle einen gültigen Anzeigentyp.", "error")
+
+            return render_template(
+                "create.html",
+                categories=categories
+            )
+
+        # Titel und Marke auf Datenbanklänge prüfen
+        if len(title) > 255:
+            flash("Der Titel darf maximal 255 Zeichen lang sein.", "error")
+
+            return render_template(
+                "create.html",
+                categories=categories
+            )
+
+        if len(brand) > 100:
+            flash("Die Marke darf maximal 100 Zeichen lang sein.", "error")
+
+            return render_template(
+                "create.html",
+                categories=categories
+            )
+
+        # Kategorie überprüfen
+        category_ids = [str(category["id"]) for category in categories]
+
+        if category_id not in category_ids:
+            flash("Bitte wähle eine gültige Kategorie.", "error")
+
+            return render_template(
+                "create.html",
+                categories=categories
+            )
+
+        # Datum überprüfen
+        try:
+            datetime.strptime(date_occurred, "%Y-%m-%d")
+
+        except ValueError:
+            flash("Bitte gib ein gültiges Datum an.", "error")
+
+            return render_template(
+                "create.html",
+                categories=categories
+            )
+
+        # Maximal fünf Bilder erlauben
+        if len(images) > 5:
+            flash("Du kannst maximal 5 Bilder hochladen.", "error")
+
+            return render_template(
+                "create.html",
+                categories=categories
+            )
+
+        # Dateiendungen überprüfen
+        for image in images:
+
+            if not allowed_image(image.filename):
+                flash(
+                    "Erlaubt sind nur JPG-, JPEG-, PNG- und WEBP-Bilder.",
+                    "error"
+                )
+
+                return render_template(
+                    "create.html",
+                    categories=categories
+                )
+
+        connection = None
+        cursor = None
+        saved_files = []
+
+        try:
+            connection = get_connection()
+            cursor = connection.cursor()
+
+            # --------------------------------------------------
+            # ORT SPEICHERN
+            # --------------------------------------------------
+
+            sql_location = """
+                INSERT INTO locations (
+                    name,
+                    street,
+                    postal_code,
+                    city,
+                    country
+                )
+                VALUES (%s, %s, %s, %s, %s)
+            """
+
+            cursor.execute(
+                sql_location,
+                (
+                    location_name,
+                    street or None,
+                    postal_code or None,
+                    city,
+                    "Deutschland"
+                )
+            )
+
+            location_id = cursor.lastrowid
+
+            # --------------------------------------------------
+            # ANZEIGE SPEICHERN
+            # --------------------------------------------------
+
+            sql_item = """
+                INSERT INTO items (
+                    user_id,
+                    category_id,
+                    type,
+                    title,
+                    description,
+                    brand,
+                    date_occurred,
+                    location_id
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+            """
+
+            cursor.execute(
+                sql_item,
+                (
+                    session["user_id"],
+                    int(category_id),
+                    item_type,
+                    title,
+                    description or None,
+                    brand or None,
+                    date_occurred,
+                    location_id
+                )
+            )
+
+            item_id = cursor.lastrowid
+
+            # --------------------------------------------------
+            # BILDER SPEICHERN
+            # --------------------------------------------------
+
+            for position, image in enumerate(images):
+
+                extension = image.filename.rsplit(".", 1)[1].lower()
+
+                # Zufälligen Dateinamen erzeugen
+                filename = f"{uuid.uuid4().hex}.{extension}"
+
+                image_path = os.path.join(
+                    UPLOAD_FOLDER,
+                    filename
+                )
+
+                image.save(image_path)
+
+                saved_files.append(image_path)
+
+                # Bild mit Anzeige verknüpfen
+                cursor.execute(
+                    """
+                    INSERT INTO item_images (
+                        item_id,
+                        image,
+                        sort_order
+                    )
+                    VALUES (%s, %s, %s)
+                    """,
+                    (
+                        item_id,
+                        filename,
+                        position
+                    )
+                )
+
+            # Alle Datenbankänderungen übernehmen
+            connection.commit()
+
+            flash("Deine Anzeige wurde erfolgreich erstellt!", "success")
+
+            return redirect(url_for("index"))
+
+        except Exception as error:
+
+            if connection:
+                connection.rollback()
+
+            # Bereits gespeicherte Dateien bei Fehlern entfernen
+            for file_path in saved_files:
+                if os.path.exists(file_path):
+                    os.remove(file_path)
+
+            print("Fehler beim Erstellen der Anzeige:", error)
+
+            flash(
+                "Die Anzeige konnte nicht erstellt werden.",
+                "error"
+            )
+
+        finally:
+            if cursor:
+                cursor.close()
+
+            if connection and connection.is_connected():
+                connection.close()
+
+    return render_template(
+        "create.html",
+        categories=categories
+    )
 
 
 # --------------------------------------------------
@@ -291,6 +621,21 @@ def logout():
     flash("Du wurdest erfolgreich abgemeldet.", "success")
 
     return redirect(url_for("index"))
+
+
+# --------------------------------------------------
+# FEHLERBEHANDLUNG
+# --------------------------------------------------
+
+@app.errorhandler(413)
+def file_too_large(error):
+
+    flash(
+        "Der Upload ist zu groß. Insgesamt sind maximal 25 MB erlaubt.",
+        "error"
+    )
+
+    return redirect(url_for("create_item"))
 
 
 # --------------------------------------------------

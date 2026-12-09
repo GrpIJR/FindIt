@@ -32,12 +32,16 @@
 
             {% if angemeldet %}
 
+                <a href="{{ url_for('create_item') }}"
+                   class="button-nav">
+                    Anzeige erstellen
+                </a>
+
                 <span class="nav-user">
                     Hallo, {{ vorname }}!
                 </span>
 
-                <a href="{{ url_for('logout') }}"
-                   class="button-nav">
+                <a href="{{ url_for('logout') }}">
                     Abmelden
                 </a>
 
@@ -60,6 +64,25 @@
 
 
     <main>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+
+                <div class="flash-container">
+
+                    {% for category, message in messages %}
+
+                        <div class="flash-message {{ category }}">
+                            {{ message }}
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            {% endif %}
+        {% endwith %}
+
 
         <section class="hero">
 
@@ -92,15 +115,18 @@
 
             </form>
 
+
             {% if angemeldet %}
 
-                <a href="/erstellen" class="create-link">
+                <a href="{{ url_for('create_item') }}"
+                   class="create-link">
                     Einen Gegenstand melden →
                 </a>
 
             {% else %}
 
-                <a href="{{ url_for('login') }}" class="create-link">
+                <a href="{{ url_for('login') }}"
+                   class="create-link">
                     Anmelden, um einen Gegenstand zu melden →
                 </a>
 
@@ -131,9 +157,22 @@
 
                     <article class="listing-card">
 
-                        <div class="item-placeholder">
-                            <span>Kein Bild vorhanden</span>
-                        </div>
+                        {% if item.bild %}
+
+                            <img
+                                src="{{ url_for('static', filename='uploads/' ~ item.bild) }}"
+                                alt="{{ item.titel }}"
+                                class="item-image"
+                            >
+
+                        {% else %}
+
+                            <div class="item-placeholder">
+                                <span>Kein Bild vorhanden</span>
+                            </div>
+
+                        {% endif %}
+
 
                         <div class="listing-content">
 
@@ -148,13 +187,16 @@
 
                             </span>
 
+
                             <h3>
                                 {{ item.titel }}
                             </h3>
 
+
                             <p class="description">
                                 {{ item.beschreibung }}
                             </p>
+
 
                             <div class="listing-info">
 
