@@ -1,0 +1,162 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registrieren – FindIT</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='auth.css') }}">
+</head>
+
+<body>
+
+    <header class="navbar">
+        <a href="/" class="logo">Find<span>IT</span></a>
+
+        <nav>
+            <a href="/">Startseite</a>
+            <a href="/login">Anmelden</a>
+        </nav>
+    </header>
+
+    <main class="auth-container">
+
+        <section class="auth-card">
+
+            <p class="eyebrow">WILLKOMMEN BEI FINDIT</p>
+            <h1>Konto erstellen</h1>
+
+            <p class="auth-description">
+                Registriere dich, um verlorene und gefundene
+                Gegenstände zu melden.
+            </p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="auth-message {{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endwith %}
+
+            <form method="POST" action="{{ url_for('register') }}">
+
+                <div class="form-row">
+
+                    <div class="form-group">
+                        <label for="first_name">Vorname *</label>
+                        <input
+                            type="text"
+                            id="first_name"
+                            name="first_name"
+                            maxlength="100"
+                            autocomplete="given-name"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="last_name">Nachname *</label>
+                        <input
+                            type="text"
+                            id="last_name"
+                            name="last_name"
+                            maxlength="100"
+                            autocomplete="family-name"
+                            required
+                        >
+                    </div>
+
+                </div>
+
+                <div class="form-group">
+                    <label for="email">E-Mail-Adresse *</label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        maxlength="255"
+                        autocomplete="email"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Passwort *</label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        minlength="8"
+                        autocomplete="new-password"
+                        required
+                    >
+                    <small>Mindestens 8 Zeichen.</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="phone">Telefon</label>
+                    <input
+                        type="tel"
+                        id="phone"
+                        name="phone"
+                        maxlength="30"
+                        autocomplete="tel"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="street">Straße und Hausnummer</label>
+                    <input
+                        type="text"
+                        id="street"
+                        name="street"
+                        maxlength="255"
+                        autocomplete="street-address"
+                    >
+                </div>
+
+                <div class="form-row">
+
+                    <div class="form-group">
+                        <label for="postal_code">PLZ</label>
+                        <input
+                            type="text"
+                            id="postal_code"
+                            name="postal_code"
+                            maxlength="20"
+                            autocomplete="postal-code"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="city">Stadt</label>
+                        <input
+                            type="text"
+                            id="city"
+                            name="city"
+                            maxlength="100"
+                            autocomplete="address-level2"
+                        >
+                    </div>
+
+                </div>
+
+                <button type="submit" class="auth-button">
+                    Konto erstellen
+                </button>
+
+            </form>
+
+            <p class="auth-footer">
+                Du hast bereits ein Konto?
+                <a href="{{ url_for('login') }}">Jetzt anmelden</a>
+            </p>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

@@ -1,0 +1,82 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anmelden – FindIT</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='auth.css') }}">
+</head>
+
+<body>
+
+    <header class="navbar">
+        <a href="/" class="logo">Find<span>IT</span></a>
+
+        <nav>
+            <a href="/">Startseite</a>
+            <a href="/register">Registrieren</a>
+        </nav>
+    </header>
+
+    <main class="auth-container">
+
+        <section class="auth-card">
+
+            <p class="eyebrow">SCHÖN, DASS DU DA BIST</p>
+            <h1>Anmelden</h1>
+
+            <p class="auth-description">
+                Melde dich bei deinem FindIT-Konto an.
+            </p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="auth-message {{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endwith %}
+
+            <form method="POST" action="{{ url_for('login') }}">
+
+                <div class="form-group">
+                    <label for="email">E-Mail-Adresse</label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        autocomplete="email"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Passwort</label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        autocomplete="current-password"
+                        required
+                    >
+                </div>
+
+                <button type="submit" class="auth-button">
+                    Anmelden
+                </button>
+
+            </form>
+
+            <p class="auth-footer">
+                Noch kein Konto?
+                <a href="{{ url_for('register') }}">Jetzt registrieren</a>
+            </p>
+
+        </section>
+
+    </main>
+
+</body>
+</html>
