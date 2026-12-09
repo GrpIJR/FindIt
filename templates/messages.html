@@ -12,6 +12,18 @@
           href="{{ url_for('static', filename='style.css') }}">
 
     <style>
+        /* Kleine Anzeige für ungelesene Nachrichten */
+        .nav-message-count {
+            display: inline-block;
+            margin-left: 5px;
+            padding: 2px 7px;
+            border-radius: 12px;
+            background: #2457a7;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
         .messages-page {
             max-width: 1000px;
             margin: 40px auto;
@@ -101,6 +113,16 @@
         <nav>
 
             <a href="{{ url_for('index') }}">Startseite</a>
+
+            <a href="{{ url_for('inbox') }}">
+                Meine Nachrichten
+
+                {% if unread_message_count > 0 %}
+                    <span class="nav-message-count">
+                        {{ unread_message_count }}
+                    </span>
+                {% endif %}
+            </a>
 
             <a href="{{ url_for('create_item') }}"
                class="button-nav">
