@@ -1,54 +1,118 @@
 
 <!DOCTYPE html>
 <html lang="de">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Find IT – Verloren oder gefunden?</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
 </head>
 
 <body>
 
     <header class="navbar">
-        <a href="/" class="logo">Find<span>IT</span></a>
+
+        <a href="{{ url_for('index') }}" class="logo">
+            Find<span>IT</span>
+        </a>
 
         <nav>
-            <a href="/">Startseite</a>
-            <a href="#anzeigen">Anzeigen</a>
-            <a href="/erstellen" class="button-nav">Anzeige erstellen</a>
+
+            <a href="{{ url_for('index') }}">
+                Startseite
+            </a>
+
+            <a href="#anzeigen">
+                Anzeigen
+            </a>
+
+            {% if angemeldet %}
+
+                <span class="nav-user">
+                    Hallo, {{ vorname }}!
+                </span>
+
+                <a href="{{ url_for('logout') }}"
+                   class="button-nav">
+                    Abmelden
+                </a>
+
+            {% else %}
+
+                <a href="{{ url_for('login') }}">
+                    Anmelden
+                </a>
+
+                <a href="{{ url_for('register') }}"
+                   class="button-nav">
+                    Registrieren
+                </a>
+
+            {% endif %}
+
         </nav>
+
     </header>
+
 
     <main>
 
         <section class="hero">
-            <p class="eyebrow">VERLOREN? GEFUNDEN? WIEDERGEFUNDEN!</p>
 
-            <h1>Finde, was du<br>verloren hast.</h1>
+            <p class="eyebrow">
+                VERLOREN? GEFUNDEN? WIEDERGEFUNDEN!
+            </p>
+
+            <h1>
+                Finde, was du<br>verloren hast.
+            </h1>
 
             <p class="hero-text">
                 Durchsuche verlorene und gefundene Gegenstände
                 oder hilf anderen dabei, ihre Sachen wiederzufinden.
             </p>
 
-            <form class="search-form" action="/" method="GET">
+            <form class="search-form"
+                  action="{{ url_for('index') }}"
+                  method="GET">
+
                 <input
                     type="text"
                     name="suche"
                     placeholder="Was suchst du? z. B. Schlüssel, Rucksack ..."
                 >
-                <button type="submit">Suchen</button>
+
+                <button type="submit">
+                    Suchen
+                </button>
+
             </form>
 
-            <a href="/erstellen" class="create-link">
-                Einen Gegenstand melden →
-            </a>
+            {% if angemeldet %}
+
+                <a href="/erstellen" class="create-link">
+                    Einen Gegenstand melden →
+                </a>
+
+            {% else %}
+
+                <a href="{{ url_for('login') }}" class="create-link">
+                    Anmelden, um einen Gegenstand zu melden →
+                </a>
+
+            {% endif %}
+
         </section>
+
 
         <section class="listings" id="anzeigen">
 
             <div class="section-heading">
+
                 <div>
                     <p class="eyebrow">ÜBERSICHT</p>
                     <h2>Aktuelle Anzeigen</h2>
@@ -57,43 +121,62 @@
                 <span class="listing-count">
                     {{ gegenstaende|length }} Anzeigen
                 </span>
+
             </div>
+
 
             <div class="listing-grid">
 
                 {% for item in gegenstaende %}
 
-                <article class="listing-card">
+                    <article class="listing-card">
 
-                    <div class="item-placeholder">
-                        <span>Kein Bild vorhanden</span>
-                    </div>
-
-                    <div class="listing-content">
-
-                        <span class="status
-                            {% if item.status == 'Gefunden' %}
-                                found
-                            {% else %}
-                                missing
-                            {% endif %}">
-                            {{ item.status }}
-                        </span>
-
-                        <h3>{{ item.titel }}</h3>
-
-                        <p class="description">
-                            {{ item.beschreibung }}
-                        </p>
-
-                        <div class="listing-info">
-                            <span>📍 {{ item.ort }}</span>
-                            <span>📅 {{ item.datum }}</span>
+                        <div class="item-placeholder">
+                            <span>Kein Bild vorhanden</span>
                         </div>
 
-                    </div>
+                        <div class="listing-content">
 
-                </article>
+                            <span class="status
+                                {% if item.status == 'Gefunden' %}
+                                    found
+                                {% else %}
+                                    missing
+                                {% endif %}">
+
+                                {{ item.status }}
+
+                            </span>
+
+                            <h3>
+                                {{ item.titel }}
+                            </h3>
+
+                            <p class="description">
+                                {{ item.beschreibung }}
+                            </p>
+
+                            <div class="listing-info">
+
+                                <span>
+                                    📍 {{ item.ort }}
+                                </span>
+
+                                <span>
+                                    📅 {{ item.datum }}
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                    </article>
+
+                {% else %}
+
+                    <p class="empty-listings">
+                        Aktuell gibt es noch keine Anzeigen.
+                    </p>
 
                 {% endfor %}
 
@@ -103,8 +186,13 @@
 
     </main>
 
+
     <footer>
-        <p>Find IT – Gemeinsam verlorene Gegenstände wiederfinden.</p>
+
+        <p>
+            Find IT – Gemeinsam verlorene Gegenstände wiederfinden.
+        </p>
+
     </footer>
 
 </body>

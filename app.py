@@ -89,7 +89,10 @@ def index():
 
         return render_template(
             "index.html",
-            gegenstaende=gegenstaende
+            gegenstaende=gegenstaende,
+            angemeldet=("user_id" in session),
+            vorname=session.get("first_name"),
+            nachname=session.get("last_name")
         )
 
     except Exception as error:
@@ -124,7 +127,6 @@ def register():
         plz = request.form.get("postal_code", "").strip()
         stadt = request.form.get("city", "").strip()
 
-        # Pflichtfelder überprüfen
         if not all([vorname, nachname, email, passwort]):
             flash("Bitte alle Pflichtfelder ausfüllen.", "error")
             return render_template("register.html")
@@ -137,7 +139,6 @@ def register():
             flash("Bitte eine gültige E-Mail-Adresse eingeben.", "error")
             return render_template("register.html")
 
-        # Passwort sicher hashen
         passwort_hash = generate_password_hash(passwort)
 
         connection = None
@@ -253,10 +254,8 @@ def login():
                 flash("Dein Konto ist momentan nicht aktiv.", "error")
                 return render_template("login.html")
 
-            # Alte Session-Daten entfernen
             session.clear()
 
-            # Benutzer in der Session speichern
             session["user_id"] = user["id"]
             session["first_name"] = user["first_name"]
             session["last_name"] = user["last_name"]

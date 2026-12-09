@@ -52,6 +52,12 @@ body {
     border-radius: 8px;
 }
 
+.nav-user {
+    color: #555;
+    font-weight: 600;
+    font-size: 14px;
+}
+
 /* Startbereich */
 
 .hero {
@@ -201,6 +207,11 @@ body {
     gap: 8px;
     color: #647087;
     font-size: 13px;
+}
+
+.empty-listings {
+    color: #647087;
+    font-size: 15px;
 }
 
 /* Footer */
