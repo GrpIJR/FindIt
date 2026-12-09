@@ -22,13 +22,8 @@
 
         <nav>
 
-            <a href="{{ url_for('index') }}">
-                Startseite
-            </a>
-
-            <a href="#anzeigen">
-                Anzeigen
-            </a>
+            <a href="{{ url_for('index') }}">Startseite</a>
+            <a href="#anzeigen">Anzeigen</a>
 
             {% if angemeldet %}
 
@@ -41,15 +36,11 @@
                     Hallo, {{ vorname }}!
                 </span>
 
-                <a href="{{ url_for('logout') }}">
-                    Abmelden
-                </a>
+                <a href="{{ url_for('logout') }}">Abmelden</a>
 
             {% else %}
 
-                <a href="{{ url_for('login') }}">
-                    Anmelden
-                </a>
+                <a href="{{ url_for('login') }}">Anmelden</a>
 
                 <a href="{{ url_for('register') }}"
                    class="button-nav">
@@ -109,12 +100,9 @@
                     placeholder="Was suchst du? z. B. Schlüssel, Rucksack ..."
                 >
 
-                <button type="submit">
-                    Suchen
-                </button>
+                <button type="submit">Suchen</button>
 
             </form>
-
 
             {% if angemeldet %}
 
@@ -155,64 +143,63 @@
 
                 {% for item in gegenstaende %}
 
-                    <article class="listing-card">
+                    <a href="{{ url_for('item_details', item_id=item.id) }}"
+                       class="listing-card-link">
 
-                        {% if item.bild %}
+                        <article class="listing-card">
 
-                            <img
-                                src="{{ url_for('static', filename='uploads/' ~ item.bild) }}"
-                                alt="{{ item.titel }}"
-                                class="item-image"
-                            >
+                            {% if item.bild %}
 
-                        {% else %}
+                                <img
+                                    src="{{ url_for('static', filename='uploads/' ~ item.bild) }}"
+                                    alt="{{ item.titel }}"
+                                    class="item-image"
+                                >
 
-                            <div class="item-placeholder">
-                                <span>Kein Bild vorhanden</span>
-                            </div>
+                            {% else %}
 
-                        {% endif %}
+                                <div class="item-placeholder">
+                                    <span>Kein Bild vorhanden</span>
+                                </div>
 
-
-                        <div class="listing-content">
-
-                            <span class="status
-                                {% if item.status == 'Gefunden' %}
-                                    found
-                                {% else %}
-                                    missing
-                                {% endif %}">
-
-                                {{ item.status }}
-
-                            </span>
+                            {% endif %}
 
 
-                            <h3>
-                                {{ item.titel }}
-                            </h3>
+                            <div class="listing-content">
 
+                                <span class="status
+                                    {% if item.status == 'Gefunden' %}
+                                        found
+                                    {% else %}
+                                        missing
+                                    {% endif %}">
 
-                            <p class="description">
-                                {{ item.beschreibung }}
-                            </p>
+                                    {{ item.status }}
 
-
-                            <div class="listing-info">
-
-                                <span>
-                                    📍 {{ item.ort }}
                                 </span>
 
-                                <span>
-                                    📅 {{ item.datum }}
+                                <h3>{{ item.titel }}</h3>
+
+                                <p class="description">
+                                    {{ item.beschreibung }}
+                                </p>
+
+                                <div class="listing-info">
+
+                                    <span>📍 {{ item.ort }}</span>
+                                    <span>📅 {{ item.datum }}</span>
+
+                                </div>
+
+                                <span class="details-link">
+                                    Details ansehen →
                                 </span>
 
                             </div>
 
-                        </div>
+                        </article>
 
-                    </article>
+                    </a>
 
                 {% else %}
 

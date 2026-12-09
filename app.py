@@ -10,7 +10,8 @@ from flask import (
     redirect,
     url_for,
     session,
-    flash
+    flash,
+    abort
 )
 
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -167,13 +168,109 @@ def index():
 
 
 # --------------------------------------------------
+# ANZEIGE-DETAILS
+# --------------------------------------------------
+
+@app.route("/anzeige/<int:item_id>")
+def item_details(item_id):
+
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_connection()
+        cursor = connection.cursor(dictionary=True)
+
+        # Informationen zur Anzeige laden
+        sql_item = """
+            SELECT
+                items.id,
+                items.type,
+                items.title,
+                items.description,
+                items.brand,
+                items.status AS item_status,
+
+                DATE_FORMAT(
+                    items.date_occurred,
+                    '%d.%m.%Y'
+                ) AS datum,
+
+                categories.name AS category_name,
+
+                locations.name AS location_name,
+                locations.street,
+                locations.postal_code,
+                locations.city,
+
+                users.first_name AS ersteller
+
+            FROM items
+
+            INNER JOIN categories
+                ON items.category_id = categories.id
+
+            LEFT JOIN locations
+                ON items.location_id = locations.id
+
+            INNER JOIN users
+                ON items.user_id = users.id
+
+            WHERE items.id = %s
+            LIMIT 1
+        """
+
+        cursor.execute(sql_item, (item_id,))
+        item = cursor.fetchone()
+
+        # Wenn die Anzeige nicht existiert
+        if not item:
+            abort(404)
+
+        # Alle Bilder der Anzeige laden
+        sql_images = """
+            SELECT image
+            FROM item_images
+            WHERE item_id = %s
+            ORDER BY sort_order ASC, id ASC
+        """
+
+        cursor.execute(sql_images, (item_id,))
+        bilder = cursor.fetchall()
+
+        return render_template(
+            "details.html",
+            item=item,
+            bilder=bilder,
+            angemeldet=("user_id" in session),
+            vorname=session.get("first_name")
+        )
+
+    except Exception as error:
+
+        # Einen regulären 404-Fehler nicht als Datenbankfehler behandeln
+        if getattr(error, "code", None) == 404:
+            raise
+
+        print("Fehler beim Laden der Anzeigendetails:", error)
+
+        return "Fehler beim Laden der Anzeige.", 500
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        if connection and connection.is_connected():
+            connection.close()
+
+
+# --------------------------------------------------
 # ANZEIGE ERSTELLEN
 # --------------------------------------------------
 
 @app.route("/erstellen", methods=["GET", "POST"])
 def create_item():
 
-    # Nur angemeldete Benutzer dürfen Anzeigen erstellen
     if "user_id" not in session:
         flash("Bitte melde dich zuerst an.", "error")
         return redirect(url_for("login"))
@@ -188,7 +285,6 @@ def create_item():
 
     if request.method == "POST":
 
-        # Formulardaten auslesen
         item_type = request.form.get("type", "").strip()
         title = request.form.get("title", "").strip()
         description = request.form.get("description", "").strip()
@@ -206,7 +302,6 @@ def create_item():
             if image and image.filename
         ]
 
-        # Pflichtfelder überprüfen
         if not all([
             item_type,
             title,
@@ -216,83 +311,43 @@ def create_item():
             city
         ]):
             flash("Bitte fülle alle Pflichtfelder aus.", "error")
+            return render_template("create.html", categories=categories)
 
-            return render_template(
-                "create.html",
-                categories=categories
-            )
-
-        # Gegenstandstyp überprüfen
         if item_type not in ["verloren", "gefunden"]:
             flash("Bitte wähle einen gültigen Anzeigentyp.", "error")
+            return render_template("create.html", categories=categories)
 
-            return render_template(
-                "create.html",
-                categories=categories
-            )
-
-        # Titel und Marke auf Datenbanklänge prüfen
         if len(title) > 255:
             flash("Der Titel darf maximal 255 Zeichen lang sein.", "error")
-
-            return render_template(
-                "create.html",
-                categories=categories
-            )
+            return render_template("create.html", categories=categories)
 
         if len(brand) > 100:
             flash("Die Marke darf maximal 100 Zeichen lang sein.", "error")
+            return render_template("create.html", categories=categories)
 
-            return render_template(
-                "create.html",
-                categories=categories
-            )
-
-        # Kategorie überprüfen
         category_ids = [str(category["id"]) for category in categories]
 
         if category_id not in category_ids:
             flash("Bitte wähle eine gültige Kategorie.", "error")
+            return render_template("create.html", categories=categories)
 
-            return render_template(
-                "create.html",
-                categories=categories
-            )
-
-        # Datum überprüfen
         try:
             datetime.strptime(date_occurred, "%Y-%m-%d")
-
         except ValueError:
             flash("Bitte gib ein gültiges Datum an.", "error")
+            return render_template("create.html", categories=categories)
 
-            return render_template(
-                "create.html",
-                categories=categories
-            )
-
-        # Maximal fünf Bilder erlauben
         if len(images) > 5:
             flash("Du kannst maximal 5 Bilder hochladen.", "error")
+            return render_template("create.html", categories=categories)
 
-            return render_template(
-                "create.html",
-                categories=categories
-            )
-
-        # Dateiendungen überprüfen
         for image in images:
-
             if not allowed_image(image.filename):
                 flash(
                     "Erlaubt sind nur JPG-, JPEG-, PNG- und WEBP-Bilder.",
                     "error"
                 )
-
-                return render_template(
-                    "create.html",
-                    categories=categories
-                )
+                return render_template("create.html", categories=categories)
 
         connection = None
         cursor = None
@@ -302,11 +357,9 @@ def create_item():
             connection = get_connection()
             cursor = connection.cursor()
 
-            # --------------------------------------------------
-            # ORT SPEICHERN
-            # --------------------------------------------------
-
-            sql_location = """
+            # Ort speichern
+            cursor.execute(
+                """
                 INSERT INTO locations (
                     name,
                     street,
@@ -315,10 +368,7 @@ def create_item():
                     country
                 )
                 VALUES (%s, %s, %s, %s, %s)
-            """
-
-            cursor.execute(
-                sql_location,
+                """,
                 (
                     location_name,
                     street or None,
@@ -330,11 +380,9 @@ def create_item():
 
             location_id = cursor.lastrowid
 
-            # --------------------------------------------------
-            # ANZEIGE SPEICHERN
-            # --------------------------------------------------
-
-            sql_item = """
+            # Anzeige speichern
+            cursor.execute(
+                """
                 INSERT INTO items (
                     user_id,
                     category_id,
@@ -346,10 +394,7 @@ def create_item():
                     location_id
                 )
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-            """
-
-            cursor.execute(
-                sql_item,
+                """,
                 (
                     session["user_id"],
                     int(category_id),
@@ -364,27 +409,17 @@ def create_item():
 
             item_id = cursor.lastrowid
 
-            # --------------------------------------------------
-            # BILDER SPEICHERN
-            # --------------------------------------------------
-
+            # Bilder speichern und mit Anzeige verknüpfen
             for position, image in enumerate(images):
 
                 extension = image.filename.rsplit(".", 1)[1].lower()
-
-                # Zufälligen Dateinamen erzeugen
                 filename = f"{uuid.uuid4().hex}.{extension}"
 
-                image_path = os.path.join(
-                    UPLOAD_FOLDER,
-                    filename
-                )
+                image_path = os.path.join(UPLOAD_FOLDER, filename)
 
                 image.save(image_path)
-
                 saved_files.append(image_path)
 
-                # Bild mit Anzeige verknüpfen
                 cursor.execute(
                     """
                     INSERT INTO item_images (
@@ -394,36 +429,25 @@ def create_item():
                     )
                     VALUES (%s, %s, %s)
                     """,
-                    (
-                        item_id,
-                        filename,
-                        position
-                    )
+                    (item_id, filename, position)
                 )
 
-            # Alle Datenbankänderungen übernehmen
             connection.commit()
 
             flash("Deine Anzeige wurde erfolgreich erstellt!", "success")
-
-            return redirect(url_for("index"))
+            return redirect(url_for("item_details", item_id=item_id))
 
         except Exception as error:
 
             if connection:
                 connection.rollback()
 
-            # Bereits gespeicherte Dateien bei Fehlern entfernen
             for file_path in saved_files:
                 if os.path.exists(file_path):
                     os.remove(file_path)
 
             print("Fehler beim Erstellen der Anzeige:", error)
-
-            flash(
-                "Die Anzeige konnte nicht erstellt werden.",
-                "error"
-            )
+            flash("Die Anzeige konnte nicht erstellt werden.", "error")
 
         finally:
             if cursor:
@@ -592,7 +616,6 @@ def login():
             session["role"] = user["role"]
 
             flash("Du bist erfolgreich angemeldet!", "success")
-
             return redirect(url_for("index"))
 
         except Exception as error:

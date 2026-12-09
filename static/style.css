@@ -148,11 +148,30 @@ body {
     gap: 25px;
 }
 
+.listing-card-link {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+    border-radius: 12px;
+}
+
 .listing-card {
     background-color: white;
     border-radius: 12px;
     overflow: hidden;
     border: 1px solid #e8ebf0;
+    height: 100%;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.listing-card-link:hover .listing-card {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+}
+
+.listing-card-link:focus-visible {
+    outline: 3px solid #3978e8;
+    outline-offset: 3px;
 }
 
 .item-placeholder,
@@ -217,6 +236,14 @@ body {
     gap: 8px;
     color: #647087;
     font-size: 13px;
+}
+
+.details-link {
+    display: inline-block;
+    margin-top: 18px;
+    color: #3978e8;
+    font-size: 14px;
+    font-weight: bold;
 }
 
 .empty-listings {
@@ -367,6 +394,155 @@ body {
     font-size: 12px;
 }
 
+/* Detailseite */
+
+.details-page {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 40px 25px 75px;
+}
+
+.back-link {
+    display: inline-block;
+    color: #3978e8;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: bold;
+    margin-bottom: 25px;
+}
+
+.back-link:hover {
+    text-decoration: underline;
+}
+
+.details-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+    gap: 30px;
+    align-items: start;
+}
+
+.details-main,
+.details-sidebar {
+    background-color: white;
+    border: 1px solid #e8ebf0;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.details-gallery {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    background-color: #e9edf4;
+}
+
+.details-image {
+    display: block;
+    width: 100%;
+    height: 280px;
+    object-fit: contain;
+    background-color: #e9edf4;
+}
+
+.details-no-image {
+    height: 300px;
+    background-color: #e9edf4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #8994a6;
+    font-size: 14px;
+}
+
+.details-content {
+    padding: 30px;
+}
+
+.details-content h1 {
+    font-size: 32px;
+    margin: 5px 0 12px;
+    overflow-wrap: anywhere;
+}
+
+.details-category {
+    color: #647087;
+    font-size: 14px;
+}
+
+.details-divider {
+    height: 1px;
+    background-color: #e8ebf0;
+    margin: 25px 0;
+}
+
+.details-content h2,
+.details-sidebar h2 {
+    font-size: 19px;
+    margin-bottom: 15px;
+}
+
+.details-description {
+    color: #647087;
+    font-size: 15px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.detail-information {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 13px 0;
+    border-bottom: 1px solid #eef0f4;
+    font-size: 14px;
+}
+
+.detail-information:last-child {
+    border-bottom: none;
+}
+
+.detail-information span {
+    color: #647087;
+}
+
+.detail-information strong {
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.details-sidebar {
+    padding: 25px;
+}
+
+.location-information {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    color: #647087;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.location-information strong {
+    color: #202b3c;
+    font-size: 16px;
+}
+
+.sidebar-hint {
+    color: #647087;
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 15px;
+}
+
+.details-login-button {
+    display: inline-block;
+    text-align: center;
+}
+
 /* Meldungen */
 
 .flash-container {
@@ -421,6 +597,10 @@ footer {
     .hero h1 {
         font-size: 38px;
     }
+
+    .details-layout {
+        grid-template-columns: 1fr;
+    }
 }
 
 @media (max-width: 550px) {
@@ -465,5 +645,25 @@ footer {
     .submit-button {
         width: 100%;
         text-align: center;
+    }
+
+    .details-page {
+        padding: 25px 15px 50px;
+    }
+
+    .details-content {
+        padding: 22px;
+    }
+
+    .details-content h1 {
+        font-size: 26px;
+    }
+
+    .details-gallery {
+        grid-template-columns: 1fr;
+    }
+
+    .details-image {
+        height: 240px;
     }
 }

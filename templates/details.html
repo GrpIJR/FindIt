@@ -1,0 +1,277 @@
+
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{{ item.title }} – Find IT</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <header class="navbar">
+
+        <a href="{{ url_for('index') }}" class="logo">
+            Find<span>IT</span>
+        </a>
+
+        <nav>
+
+            <a href="{{ url_for('index') }}">Startseite</a>
+
+            {% if angemeldet %}
+
+                <a href="{{ url_for('create_item') }}"
+                   class="button-nav">
+                    Anzeige erstellen
+                </a>
+
+                <span class="nav-user">
+                    Hallo, {{ vorname }}!
+                </span>
+
+                <a href="{{ url_for('logout') }}">Abmelden</a>
+
+            {% else %}
+
+                <a href="{{ url_for('login') }}">Anmelden</a>
+
+                <a href="{{ url_for('register') }}"
+                   class="button-nav">
+                    Registrieren
+                </a>
+
+            {% endif %}
+
+        </nav>
+
+    </header>
+
+
+    <main class="details-page">
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+
+                <div class="flash-container">
+
+                    {% for category, message in messages %}
+
+                        <div class="flash-message {{ category }}">
+                            {{ message }}
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            {% endif %}
+        {% endwith %}
+
+
+        <a href="{{ url_for('index') }}" class="back-link">
+            ← Zurück zur Übersicht
+        </a>
+
+
+        <div class="details-layout">
+
+            <section class="details-main">
+
+                <div class="details-image-area">
+
+                    {% if bilder %}
+
+                        <div class="details-gallery">
+
+                            {% for bild in bilder %}
+
+                                <img
+                                    src="{{ url_for('static', filename='uploads/' ~ bild.image) }}"
+                                    alt="{{ item.title }} – Bild {{ loop.index }}"
+                                    class="details-image"
+                                >
+
+                            {% endfor %}
+
+                        </div>
+
+                    {% else %}
+
+                        <div class="details-no-image">
+                            <span>Kein Bild vorhanden</span>
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+
+                <div class="details-content">
+
+                    <span class="status
+                        {% if item.type == 'gefunden' %}
+                            found
+                        {% else %}
+                            missing
+                        {% endif %}">
+
+                        {% if item.type == 'gefunden' %}
+                            Gefunden
+                        {% else %}
+                            Vermisst
+                        {% endif %}
+
+                    </span>
+
+
+                    <h1>{{ item.title }}</h1>
+
+
+                    <p class="details-category">
+                        Kategorie: {{ item.category_name }}
+                    </p>
+
+
+                    <div class="details-divider"></div>
+
+
+                    <h2>Beschreibung</h2>
+
+                    <p class="details-description">
+                        {% if item.description %}
+                            {{ item.description }}
+                        {% else %}
+                            Keine Beschreibung vorhanden.
+                        {% endif %}
+                    </p>
+
+
+                    {% if item.brand %}
+
+                        <div class="detail-information">
+                            <span>Marke</span>
+                            <strong>{{ item.brand }}</strong>
+                        </div>
+
+                    {% endif %}
+
+
+                    <div class="details-divider"></div>
+
+
+                    <h2>Weitere Informationen</h2>
+
+
+                    <div class="detail-information">
+                        <span>
+                            {% if item.type == 'gefunden' %}
+                                Gefunden am
+                            {% else %}
+                                Verloren am
+                            {% endif %}
+                        </span>
+
+                        <strong>{{ item.datum }}</strong>
+                    </div>
+
+
+                    <div class="detail-information">
+                        <span>Anzeigenstatus</span>
+
+                        <strong>
+                            {% if item.item_status == 'offen' %}
+                                Offen
+                            {% elif item.item_status == 'beansprucht' %}
+                                Beansprucht
+                            {% elif item.item_status == 'zurückgegeben' %}
+                                Zurückgegeben
+                            {% elif item.item_status == 'geschlossen' %}
+                                Geschlossen
+                            {% else %}
+                                {{ item.item_status }}
+                            {% endif %}
+                        </strong>
+                    </div>
+
+
+                    <div class="detail-information">
+                        <span>Erstellt von</span>
+                        <strong>{{ item.ersteller }}</strong>
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <aside class="details-sidebar">
+
+                <h2>Fundort / Verlustort</h2>
+
+                <div class="location-information">
+
+                    <strong>{{ item.location_name or 'Kein Ort angegeben' }}</strong>
+
+                    {% if item.street %}
+                        <span>{{ item.street }}</span>
+                    {% endif %}
+
+                    {% if item.postal_code or item.city %}
+
+                        <span>
+                            {{ item.postal_code or '' }}
+                            {{ item.city or '' }}
+                        </span>
+
+                    {% endif %}
+
+                </div>
+
+
+                <div class="details-divider"></div>
+
+
+                <p class="sidebar-hint">
+                    Du hast diesen Gegenstand wiedererkannt
+                    oder möchtest weitere Informationen geben?
+                </p>
+
+                {% if angemeldet %}
+
+                    <p class="sidebar-hint">
+                        Die Kontaktfunktion wird in einem späteren
+                        Schritt ergänzt.
+                    </p>
+
+                {% else %}
+
+                    <a href="{{ url_for('login') }}"
+                       class="submit-button details-login-button">
+                        Anmelden
+                    </a>
+
+                {% endif %}
+
+            </aside>
+
+        </div>
+
+    </main>
+
+
+    <footer>
+
+        <p>
+            Find IT – Gemeinsam verlorene Gegenstände wiederfinden.
+        </p>
+
+    </footer>
+
+</body>
+</html>
