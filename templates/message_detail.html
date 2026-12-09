@@ -1,0 +1,238 @@
+
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Nachricht – Find IT</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .message-detail-page {
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        .message-detail-card {
+            padding: 25px;
+            margin-top: 25px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            background: white;
+        }
+
+        .message-detail-meta {
+            color: #777;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        .message-detail-content {
+            padding: 20px;
+            background: #f5f7fa;
+            border-radius: 8px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            line-height: 1.6;
+        }
+
+        .reply-form {
+            margin-top: 30px;
+        }
+
+        .reply-form textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 12px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font: inherit;
+            resize: vertical;
+        }
+
+        .reply-form button {
+            margin-top: 12px;
+            cursor: pointer;
+        }
+
+        .message-item-link {
+            display: inline-block;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="navbar">
+
+        <a href="{{ url_for('index') }}" class="logo">
+            Find<span>IT</span>
+        </a>
+
+        <nav>
+
+            <a href="{{ url_for('index') }}">Startseite</a>
+
+            <a href="{{ url_for('inbox') }}">Meine Nachrichten</a>
+
+            <a href="{{ url_for('create_item') }}"
+               class="button-nav">
+                Anzeige erstellen
+            </a>
+
+            <span class="nav-user">
+                Hallo, {{ eigener_name }}!
+            </span>
+
+            <a href="{{ url_for('logout') }}">Abmelden</a>
+
+        </nav>
+
+    </header>
+
+
+    <main class="message-detail-page">
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+
+                <div class="flash-container">
+
+                    {% for category, message in messages %}
+
+                        <div class="flash-message {{ category }}">
+                            {{ message }}
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            {% endif %}
+        {% endwith %}
+
+
+        <a href="{{ url_for('inbox') }}" class="back-link">
+            ← Zum Posteingang
+        </a>
+
+
+        <h1>Nachricht</h1>
+
+
+        <div class="message-detail-card">
+
+            <div class="message-detail-meta">
+
+                <p>
+                    <strong>Von:</strong>
+                    {{ nachricht.absender_name }}
+                </p>
+
+                <p>
+                    <strong>An:</strong>
+                    {{ nachricht.empfaenger_name }}
+                </p>
+
+                <p>
+                    <strong>Datum:</strong>
+                    {{ nachricht.created_at.strftime('%d.%m.%Y um %H:%M Uhr') }}
+                </p>
+
+                {% if nachricht.item_title %}
+
+                    <p>
+                        <strong>Bezug zur Anzeige:</strong>
+                        {{ nachricht.item_title }}
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+
+            <div class="message-detail-content">{{ nachricht.message }}</div>
+
+
+            {% if nachricht.item_id %}
+
+                <a
+                    href="{{ url_for(
+                        'item_details',
+                        item_id=nachricht.item_id
+                    ) }}"
+                    class="message-item-link"
+                >
+                    Zur ursprünglichen Anzeige
+                </a>
+
+            {% endif %}
+
+        </div>
+
+
+        <div class="message-detail-card">
+
+            <h2>Antwort schreiben</h2>
+
+            <p>
+                Deine Antwort wird direkt an
+                {{ nachricht.absender_name
+                   if nachricht.sender_id != session.get('user_id')
+                   else nachricht.empfaenger_name }}
+                gesendet.
+            </p>
+
+
+            <form
+                action="{{ url_for(
+                    'reply_message',
+                    message_id=nachricht.id
+                ) }}"
+                method="POST"
+                class="reply-form"
+            >
+
+                <label for="message">
+                    Deine Antwort
+                </label>
+
+                <textarea
+                    id="message"
+                    name="message"
+                    maxlength="5000"
+                    placeholder="Schreibe deine Antwort..."
+                    required
+                ></textarea>
+
+                <button
+                    type="submit"
+                    class="submit-button"
+                >
+                    Antwort senden
+                </button>
+
+            </form>
+
+        </div>
+
+    </main>
+
+
+    <footer>
+
+        <p>
+            Find IT – Gemeinsam verlorene Gegenstände wiederfinden.
+        </p>
+
+    </footer>
+
+</body>
+</html>

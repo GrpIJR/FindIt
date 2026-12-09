@@ -1,0 +1,293 @@
+
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Meine Nachrichten – Find IT</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .messages-page {
+            max-width: 1000px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        .messages-tabs {
+            display: flex;
+            gap: 12px;
+            margin: 25px 0;
+            flex-wrap: wrap;
+        }
+
+        .messages-tabs a {
+            padding: 12px 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .messages-tabs a.active {
+            background: #2457a7;
+            color: white;
+            border-color: #2457a7;
+        }
+
+        .message-card {
+            display: block;
+            padding: 20px;
+            margin-bottom: 12px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            text-decoration: none;
+            color: inherit;
+            background: white;
+        }
+
+        .message-card:hover {
+            border-color: #2457a7;
+        }
+
+        .message-card.unread {
+            border-left: 5px solid #2457a7;
+            background: #f5f8ff;
+        }
+
+        .message-card-header {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .message-preview {
+            margin: 12px 0;
+            color: #555;
+        }
+
+        .message-meta {
+            font-size: 13px;
+            color: #777;
+        }
+
+        .unread-label {
+            color: #2457a7;
+            font-weight: bold;
+        }
+
+        .empty-messages {
+            padding: 35px 20px;
+            text-align: center;
+            background: #f7f7f7;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="navbar">
+
+        <a href="{{ url_for('index') }}" class="logo">
+            Find<span>IT</span>
+        </a>
+
+        <nav>
+
+            <a href="{{ url_for('index') }}">Startseite</a>
+
+            <a href="{{ url_for('create_item') }}"
+               class="button-nav">
+                Anzeige erstellen
+            </a>
+
+            <span class="nav-user">
+                Hallo, {{ vorname }}!
+            </span>
+
+            <a href="{{ url_for('logout') }}">Abmelden</a>
+
+        </nav>
+
+    </header>
+
+
+    <main class="messages-page">
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+
+                <div class="flash-container">
+
+                    {% for category, message in messages %}
+
+                        <div class="flash-message {{ category }}">
+                            {{ message }}
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            {% endif %}
+        {% endwith %}
+
+
+        <a href="{{ url_for('index') }}" class="back-link">
+            ← Zurück zur Startseite
+        </a>
+
+
+        <h1>Meine Nachrichten</h1>
+
+        <p>
+            Hier kannst du deine Nachrichten verwalten
+            und mit anderen Benutzern kommunizieren.
+        </p>
+
+
+        <div class="messages-tabs">
+
+            <a
+                href="{{ url_for('inbox') }}"
+                class="{% if ordner == 'eingang' %}active{% endif %}"
+            >
+                Posteingang
+            </a>
+
+            <a
+                href="{{ url_for('sent_messages') }}"
+                class="{% if ordner == 'gesendet' %}active{% endif %}"
+            >
+                Postausgang
+            </a>
+
+        </div>
+
+
+        {% if ordner == 'eingang' %}
+
+            <h2>Empfangene Nachrichten</h2>
+
+        {% else %}
+
+            <h2>Gesendete Nachrichten</h2>
+
+        {% endif %}
+
+
+        {% if nachrichten %}
+
+            {% for nachricht in nachrichten %}
+
+                <a
+                    href="{{ url_for(
+                        'message_detail',
+                        message_id=nachricht.id
+                    ) }}"
+                    class="message-card
+                    {% if ordner == 'eingang' and not nachricht.is_read %}
+                        unread
+                    {% endif %}"
+                >
+
+                    <div class="message-card-header">
+
+                        <strong>
+                            {% if ordner == 'eingang' %}
+                                Von: {{ nachricht.kontakt_name }}
+                            {% else %}
+                                An: {{ nachricht.kontakt_name }}
+                            {% endif %}
+                        </strong>
+
+
+                        {% if ordner == 'eingang' and not nachricht.is_read %}
+
+                            <span class="unread-label">
+                                Neue Nachricht
+                            </span>
+
+                        {% elif ordner == 'eingang' %}
+
+                            <span class="message-meta">
+                                Gelesen
+                            </span>
+
+                        {% endif %}
+
+                    </div>
+
+
+                    <p>
+                        <strong>
+                            {% if nachricht.item_title %}
+                                {{ nachricht.item_title }}
+                            {% else %}
+                                Allgemeine Nachricht
+                            {% endif %}
+                        </strong>
+                    </p>
+
+
+                    <p class="message-preview">
+                        {{ nachricht.message[:150] }}
+                        {% if nachricht.message|length > 150 %}...{% endif %}
+                    </p>
+
+
+                    <span class="message-meta">
+                        {{ nachricht.created_at.strftime('%d.%m.%Y %H:%M') }}
+                    </span>
+
+                </a>
+
+            {% endfor %}
+
+        {% else %}
+
+            <div class="empty-messages">
+
+                {% if ordner == 'eingang' %}
+
+                    <h3>Dein Posteingang ist leer.</h3>
+
+                    <p>
+                        Sobald dir jemand schreibt,
+                        erscheint die Nachricht hier.
+                    </p>
+
+                {% else %}
+
+                    <h3>Noch keine Nachrichten versendet.</h3>
+
+                    <p>
+                        Wenn du jemanden über eine Anzeige kontaktierst,
+                        erscheinen deine Nachrichten hier.
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+        {% endif %}
+
+    </main>
+
+
+    <footer>
+
+        <p>
+            Find IT – Gemeinsam verlorene Gegenstände wiederfinden.
+        </p>
+
+    </footer>
+
+</body>
+</html>

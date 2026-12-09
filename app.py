@@ -156,7 +156,6 @@ def index():
 
     except Exception as error:
         print("Fehler beim Laden der Gegenstände:", error)
-
         return "Fehler beim Laden der Datenbank.", 500
 
     finally:
@@ -181,10 +180,10 @@ def item_details(item_id):
         connection = get_connection()
         cursor = connection.cursor(dictionary=True)
 
-        # Informationen zur Anzeige laden
         sql_item = """
             SELECT
                 items.id,
+                items.user_id AS ersteller_id,
                 items.type,
                 items.title,
                 items.description,
@@ -223,11 +222,9 @@ def item_details(item_id):
         cursor.execute(sql_item, (item_id,))
         item = cursor.fetchone()
 
-        # Wenn die Anzeige nicht existiert
         if not item:
             abort(404)
 
-        # Alle Bilder der Anzeige laden
         sql_images = """
             SELECT image
             FROM item_images
@@ -243,18 +240,502 @@ def item_details(item_id):
             item=item,
             bilder=bilder,
             angemeldet=("user_id" in session),
+            vorname=session.get("first_name"),
+            eigener_beitrag=(
+                "user_id" in session
+                and session["user_id"] == item["ersteller_id"]
+            )
+        )
+
+    except Exception as error:
+
+        if getattr(error, "code", None) == 404:
+            raise
+
+        print("Fehler beim Laden der Anzeigendetails:", error)
+        return "Fehler beim Laden der Anzeige.", 500
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        if connection and connection.is_connected():
+            connection.close()
+
+
+# --------------------------------------------------
+# NACHRICHT ANZEIGENERSTELLER SENDEN
+# --------------------------------------------------
+
+@app.route("/anzeige/<int:item_id>/kontakt", methods=["POST"])
+def send_message(item_id):
+
+    if "user_id" not in session:
+        flash("Bitte melde dich zuerst an.", "error")
+        return redirect(url_for("login"))
+
+    message = request.form.get("message", "").strip()
+
+    if not message:
+        flash("Bitte gib eine Nachricht ein.", "error")
+        return redirect(url_for("item_details", item_id=item_id))
+
+    if len(message) > 5000:
+        flash(
+            "Deine Nachricht darf maximal 5.000 Zeichen lang sein.",
+            "error"
+        )
+        return redirect(url_for("item_details", item_id=item_id))
+
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_connection()
+        cursor = connection.cursor(dictionary=True)
+
+        cursor.execute(
+            """
+            SELECT user_id
+            FROM items
+            WHERE id = %s
+            LIMIT 1
+            """,
+            (item_id,)
+        )
+
+        item = cursor.fetchone()
+
+        if not item:
+            abort(404)
+
+        receiver_id = item["user_id"]
+        sender_id = session["user_id"]
+
+        if receiver_id == sender_id:
+            flash(
+                "Du kannst dir selbst keine Nachricht senden.",
+                "error"
+            )
+            return redirect(url_for("item_details", item_id=item_id))
+
+        cursor.execute(
+            """
+            INSERT INTO messages (
+                sender_id,
+                receiver_id,
+                item_id,
+                message,
+                is_read
+            )
+            VALUES (%s, %s, %s, %s, 0)
+            """,
+            (sender_id, receiver_id, item_id, message)
+        )
+
+        connection.commit()
+
+        flash(
+            "Deine Nachricht wurde erfolgreich versendet!",
+            "success"
+        )
+
+        return redirect(url_for("item_details", item_id=item_id))
+
+    except Exception as error:
+
+        if connection:
+            connection.rollback()
+
+        if getattr(error, "code", None) == 404:
+            raise
+
+        print("Fehler beim Versenden der Nachricht:", error)
+
+        flash(
+            "Die Nachricht konnte momentan nicht versendet werden.",
+            "error"
+        )
+
+        return redirect(url_for("item_details", item_id=item_id))
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        if connection and connection.is_connected():
+            connection.close()
+
+
+# --------------------------------------------------
+# POSTEINGANG
+# --------------------------------------------------
+
+@app.route("/nachrichten")
+def inbox():
+
+    if "user_id" not in session:
+        flash("Bitte melde dich zuerst an.", "error")
+        return redirect(url_for("login"))
+
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_connection()
+        cursor = connection.cursor(dictionary=True)
+
+        cursor.execute(
+            """
+            SELECT
+                messages.id,
+                messages.message,
+                messages.is_read,
+                messages.created_at,
+
+                users.first_name AS kontakt_name,
+
+                items.id AS item_id,
+                items.title AS item_title
+
+            FROM messages
+
+            INNER JOIN users
+                ON messages.sender_id = users.id
+
+            LEFT JOIN items
+                ON messages.item_id = items.id
+
+            WHERE messages.receiver_id = %s
+
+            ORDER BY messages.created_at DESC, messages.id DESC
+            """,
+            (session["user_id"],)
+        )
+
+        nachrichten = cursor.fetchall()
+
+        return render_template(
+            "messages.html",
+            nachrichten=nachrichten,
+            ordner="eingang",
             vorname=session.get("first_name")
         )
 
     except Exception as error:
 
-        # Einen regulären 404-Fehler nicht als Datenbankfehler behandeln
+        print("Fehler beim Laden des Posteingangs:", error)
+        flash("Der Posteingang konnte nicht geladen werden.", "error")
+
+        return redirect(url_for("index"))
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        if connection and connection.is_connected():
+            connection.close()
+
+
+# --------------------------------------------------
+# POSTAUSGANG
+# --------------------------------------------------
+
+@app.route("/nachrichten/gesendet")
+def sent_messages():
+
+    if "user_id" not in session:
+        flash("Bitte melde dich zuerst an.", "error")
+        return redirect(url_for("login"))
+
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_connection()
+        cursor = connection.cursor(dictionary=True)
+
+        cursor.execute(
+            """
+            SELECT
+                messages.id,
+                messages.message,
+                messages.is_read,
+                messages.created_at,
+
+                users.first_name AS kontakt_name,
+
+                items.id AS item_id,
+                items.title AS item_title
+
+            FROM messages
+
+            INNER JOIN users
+                ON messages.receiver_id = users.id
+
+            LEFT JOIN items
+                ON messages.item_id = items.id
+
+            WHERE messages.sender_id = %s
+
+            ORDER BY messages.created_at DESC, messages.id DESC
+            """,
+            (session["user_id"],)
+        )
+
+        nachrichten = cursor.fetchall()
+
+        return render_template(
+            "messages.html",
+            nachrichten=nachrichten,
+            ordner="gesendet",
+            vorname=session.get("first_name")
+        )
+
+    except Exception as error:
+
+        print("Fehler beim Laden des Postausgangs:", error)
+        flash("Der Postausgang konnte nicht geladen werden.", "error")
+
+        return redirect(url_for("index"))
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        if connection and connection.is_connected():
+            connection.close()
+
+
+# --------------------------------------------------
+# NACHRICHT ÖFFNEN
+# --------------------------------------------------
+
+@app.route("/nachricht/<int:message_id>")
+def message_detail(message_id):
+
+    if "user_id" not in session:
+        flash("Bitte melde dich zuerst an.", "error")
+        return redirect(url_for("login"))
+
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_connection()
+        cursor = connection.cursor(dictionary=True)
+
+        # Nachricht laden.
+        # Zugriff nur für Absender oder Empfänger.
+        cursor.execute(
+            """
+            SELECT
+                messages.id,
+                messages.sender_id,
+                messages.receiver_id,
+                messages.item_id,
+                messages.message,
+                messages.is_read,
+                messages.created_at,
+                messages.read_at,
+
+                sender.first_name AS absender_name,
+                receiver.first_name AS empfaenger_name,
+
+                items.title AS item_title
+
+            FROM messages
+
+            INNER JOIN users AS sender
+                ON messages.sender_id = sender.id
+
+            INNER JOIN users AS receiver
+                ON messages.receiver_id = receiver.id
+
+            LEFT JOIN items
+                ON messages.item_id = items.id
+
+            WHERE messages.id = %s
+              AND (
+                    messages.sender_id = %s
+                    OR messages.receiver_id = %s
+              )
+
+            LIMIT 1
+            """,
+            (
+                message_id,
+                session["user_id"],
+                session["user_id"]
+            )
+        )
+
+        nachricht = cursor.fetchone()
+
+        if not nachricht:
+            abort(404)
+
+        # Nur beim Empfänger als gelesen markieren
+        if (
+            nachricht["receiver_id"] == session["user_id"]
+            and not nachricht["is_read"]
+        ):
+
+            cursor.execute(
+                """
+                UPDATE messages
+                SET
+                    is_read = 1,
+                    read_at = CURRENT_TIMESTAMP
+                WHERE id = %s
+                  AND receiver_id = %s
+                  AND is_read = 0
+                """,
+                (message_id, session["user_id"])
+            )
+
+            connection.commit()
+
+            nachricht["is_read"] = 1
+
+        return render_template(
+            "message_detail.html",
+            nachricht=nachricht,
+            eigener_name=session.get("first_name")
+        )
+
+    except Exception as error:
+
         if getattr(error, "code", None) == 404:
             raise
 
-        print("Fehler beim Laden der Anzeigendetails:", error)
+        print("Fehler beim Öffnen der Nachricht:", error)
 
-        return "Fehler beim Laden der Anzeige.", 500
+        flash("Die Nachricht konnte nicht geöffnet werden.", "error")
+        return redirect(url_for("inbox"))
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        if connection and connection.is_connected():
+            connection.close()
+
+
+# --------------------------------------------------
+# AUF NACHRICHT ANTWORTEN
+# --------------------------------------------------
+
+@app.route("/nachricht/<int:message_id>/antworten", methods=["POST"])
+def reply_message(message_id):
+
+    if "user_id" not in session:
+        flash("Bitte melde dich zuerst an.", "error")
+        return redirect(url_for("login"))
+
+    message = request.form.get("message", "").strip()
+
+    if not message:
+        flash("Bitte gib eine Antwort ein.", "error")
+        return redirect(
+            url_for("message_detail", message_id=message_id)
+        )
+
+    if len(message) > 5000:
+        flash(
+            "Deine Antwort darf maximal 5.000 Zeichen lang sein.",
+            "error"
+        )
+        return redirect(
+            url_for("message_detail", message_id=message_id)
+        )
+
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_connection()
+        cursor = connection.cursor(dictionary=True)
+
+        # Ursprüngliche Nachricht laden und Berechtigung prüfen
+        cursor.execute(
+            """
+            SELECT
+                sender_id,
+                receiver_id,
+                item_id
+            FROM messages
+            WHERE id = %s
+              AND (
+                    sender_id = %s
+                    OR receiver_id = %s
+              )
+            LIMIT 1
+            """,
+            (
+                message_id,
+                session["user_id"],
+                session["user_id"]
+            )
+        )
+
+        original = cursor.fetchone()
+
+        if not original:
+            abort(404)
+
+        # Antwort immer an den anderen Gesprächsteilnehmer
+        if original["sender_id"] == session["user_id"]:
+            receiver_id = original["receiver_id"]
+        else:
+            receiver_id = original["sender_id"]
+
+        sender_id = session["user_id"]
+
+        cursor.execute(
+            """
+            INSERT INTO messages (
+                sender_id,
+                receiver_id,
+                item_id,
+                message,
+                is_read
+            )
+            VALUES (%s, %s, %s, %s, 0)
+            """,
+            (
+                sender_id,
+                receiver_id,
+                original["item_id"],
+                message
+            )
+        )
+
+        new_message_id = cursor.lastrowid
+
+        connection.commit()
+
+        flash("Deine Antwort wurde erfolgreich versendet!", "success")
+
+        return redirect(
+            url_for("message_detail", message_id=new_message_id)
+        )
+
+    except Exception as error:
+
+        if connection:
+            connection.rollback()
+
+        if getattr(error, "code", None) == 404:
+            raise
+
+        print("Fehler beim Antworten:", error)
+
+        flash("Deine Antwort konnte nicht versendet werden.", "error")
+
+        return redirect(
+            url_for("message_detail", message_id=message_id)
+        )
 
     finally:
         if cursor:
@@ -357,7 +838,6 @@ def create_item():
             connection = get_connection()
             cursor = connection.cursor()
 
-            # Ort speichern
             cursor.execute(
                 """
                 INSERT INTO locations (
@@ -380,7 +860,6 @@ def create_item():
 
             location_id = cursor.lastrowid
 
-            # Anzeige speichern
             cursor.execute(
                 """
                 INSERT INTO items (
@@ -409,7 +888,6 @@ def create_item():
 
             item_id = cursor.lastrowid
 
-            # Bilder speichern und mit Anzeige verknüpfen
             for position, image in enumerate(images):
 
                 extension = image.filename.rsplit(".", 1)[1].lower()

@@ -26,6 +26,10 @@
 
             {% if angemeldet %}
 
+                <a href="{{ url_for('inbox') }}">
+                    Meine Nachrichten
+                </a>
+
                 <a href="{{ url_for('create_item') }}"
                    class="button-nav">
                     Anzeige erstellen
@@ -237,24 +241,74 @@
                 <div class="details-divider"></div>
 
 
-                <p class="sidebar-hint">
-                    Du hast diesen Gegenstand wiedererkannt
-                    oder möchtest weitere Informationen geben?
-                </p>
+                <h2>Kontakt</h2>
 
-                {% if angemeldet %}
+                {% if eigener_beitrag %}
 
                     <p class="sidebar-hint">
-                        Die Kontaktfunktion wird in einem späteren
-                        Schritt ergänzt.
+                        Dies ist deine eigene Anzeige.
+                        Du kannst dich nicht selbst kontaktieren.
+                    </p>
+
+                {% elif angemeldet %}
+
+                    <p class="sidebar-hint">
+                        Du hast diesen Gegenstand wiedererkannt
+                        oder möchtest weitere Informationen geben?
+                        Schreibe dem Ersteller eine Nachricht.
+                    </p>
+
+                    <form
+                        action="{{ url_for('send_message', item_id=item.id) }}"
+                        method="POST"
+                        class="contact-form"
+                    >
+
+                        <label for="message">
+                            Deine Nachricht
+                        </label>
+
+                        <textarea
+                            id="message"
+                            name="message"
+                            rows="6"
+                            maxlength="5000"
+                            placeholder="Schreibe hier deine Nachricht..."
+                            required
+                        ></textarea>
+
+                        <button
+                            type="submit"
+                            class="submit-button"
+                        >
+                            Nachricht senden
+                        </button>
+
+                    </form>
+
+                    <p class="sidebar-hint">
+                        Deine privaten Kontaktdaten werden
+                        dabei nicht öffentlich angezeigt.
                     </p>
 
                 {% else %}
+
+                    <p class="sidebar-hint">
+                        Melde dich an, um den Ersteller dieser
+                        Anzeige kontaktieren zu können.
+                    </p>
 
                     <a href="{{ url_for('login') }}"
                        class="submit-button details-login-button">
                         Anmelden
                     </a>
+
+                    <p class="sidebar-hint">
+                        Noch kein Konto?
+                        <a href="{{ url_for('register') }}">
+                            Jetzt registrieren
+                        </a>
+                    </p>
 
                 {% endif %}
 
