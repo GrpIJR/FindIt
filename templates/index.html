@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="de">
 
@@ -26,6 +25,15 @@
             <a href="#anzeigen">Anzeigen</a>
 
             {% if angemeldet %}
+
+                <a href="{{ url_for('inbox') }}">
+                    Nachrichten
+                    {% if unread_message_count > 0 %}
+                        <span style="background: #e74c3c; color: white; border-radius: 12px; padding: 2px 7px; font-size: 12px; margin-left: 4px;">
+                            {{ unread_message_count }}
+                        </span>
+                    {% endif %}
+                </a>
 
                 <a href="{{ url_for('create_item') }}"
                    class="button-nav">

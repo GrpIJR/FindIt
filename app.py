@@ -1,4 +1,3 @@
-
 import os
 import uuid
 from datetime import datetime
@@ -74,6 +73,60 @@ def allowed_image(filename):
     extension = filename.rsplit(".", 1)[1].lower()
 
     return extension in ALLOWED_EXTENSIONS
+
+
+# --------------------------------------------------
+# GLOBALE NACHRICHTENANZEIGE
+# --------------------------------------------------
+
+@app.context_processor
+def inject_unread_message_count():
+    """
+    Stellt die Anzahl ungelesener Nachrichten
+    automatisch allen HTML-Templates zur Verfügung.
+    """
+
+    # Nicht angemeldete Benutzer haben keine Nachrichtenanzeige
+    if "user_id" not in session:
+        return {"unread_message_count": 0}
+
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_connection()
+        cursor = connection.cursor(dictionary=True)
+
+        # Ungelesene Nachrichten des angemeldeten Benutzers zählen
+        cursor.execute(
+            """
+            SELECT COUNT(*) AS anzahl
+            FROM messages
+            WHERE receiver_id = %s
+              AND is_read = 0
+            """,
+            (session["user_id"],)
+        )
+
+        result = cursor.fetchone()
+
+        return {
+            "unread_message_count": result["anzahl"]
+        }
+
+    except Exception as error:
+
+        # Ein Fehler beim Zählen soll nicht die ganze Seite blockieren
+        print("Fehler beim Zählen ungelesener Nachrichten:", error)
+
+        return {"unread_message_count": 0}
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        if connection and connection.is_connected():
+            connection.close()
 
 
 # --------------------------------------------------
@@ -525,8 +578,7 @@ def message_detail(message_id):
         connection = get_connection()
         cursor = connection.cursor(dictionary=True)
 
-        # Nachricht laden.
-        # Zugriff nur für Absender oder Empfänger.
+        # Nachricht laden. Zugriff nur für Absender oder Empfänger.
         cursor.execute(
             """
             SELECT

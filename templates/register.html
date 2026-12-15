@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -12,11 +11,29 @@
 <body>
 
     <header class="navbar">
-        <a href="/" class="logo">Find<span>IT</span></a>
+        <a href="{{ url_for('index') }}" class="logo">Find<span>IT</span></a>
 
         <nav>
-            <a href="/">Startseite</a>
-            <a href="/login">Anmelden</a>
+            <a href="{{ url_for('index') }}">Startseite</a>
+
+            {% if session.get("user_id") %}
+
+                <a href="{{ url_for('inbox') }}">
+                    Nachrichten
+                    {% if unread_message_count > 0 %}
+                        <span style="background: #e74c3c; color: white; border-radius: 12px; padding: 2px 7px; font-size: 12px; margin-left: 4px;">
+                            {{ unread_message_count }}
+                        </span>
+                    {% endif %}
+                </a>
+
+                <a href="{{ url_for('logout') }}">Abmelden</a>
+
+            {% else %}
+
+                <a href="{{ url_for('login') }}">Anmelden</a>
+
+            {% endif %}
         </nav>
     </header>
 
