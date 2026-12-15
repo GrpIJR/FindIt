@@ -1,5 +1,7 @@
 
 import os
+import uuid
+
 import mysql.connector
 from dotenv import load_dotenv
 
@@ -7,98 +9,96 @@ load_dotenv()
 
 
 def test_database():
+    db = None
+    cursor = None
+    test_name = f"TEST_FINDIT_{uuid.uuid4().hex[:12]}"
+
+    expected_tables = {
+        "categories",
+        "claims",
+        "item_images",
+        "items",
+        "locations",
+        "messages",
+        "notifications",
+        "reports",
+        "users",
+    }
+
     try:
+        # Datenbankverbindung herstellen
         db = mysql.connector.connect(
             host=os.getenv("DB_HOST"),
             port=int(os.getenv("DB_PORT", 3306)),
             user=os.getenv("DB_USER"),
             password=os.getenv("DB_PASSWORD"),
-            database=os.getenv("DB_NAME")
+            database=os.getenv("DB_NAME"),
         )
-
-        print("VERBINDUNG ERFOLGREICH!")
 
         cursor = db.cursor()
 
-        # TEST 1: SELECT
-        print("\n--- TEST 1: SELECT ---")
+        # TEST 1: Verbindung pruefen
         cursor.execute("SELECT 1")
-        print("Ergebnis:", cursor.fetchone())
+        assert cursor.fetchone()[0] == 1
 
-        # TEST 2: Tabellen anzeigen
-        print("\n--- TEST 2: TABELLEN ---")
+        # TEST 2: Alle neun Tabellen pruefen
         cursor.execute("SHOW TABLES")
-        tables = cursor.fetchall()
+        tables = {table[0] for table in cursor.fetchall()}
 
-        for table in tables:
-            print("Tabelle:", table[0])
+        assert tables == expected_tables
 
-        # TEST 3: Tabellenstruktur anzeigen
-        print("\n--- TEST 3: TABELLENSTRUKTUR ---")
-
-        for table in tables:
-            table_name = table[0]
-
-            cursor.execute(f"DESCRIBE `{table_name}`")
-
-            print(f"\nTabelle: {table_name}")
-
-            for column in cursor.fetchall():
-                print(column[0], "-", column[1])
-
-
-        # TEST 4: INSERT
-        print("\n--- TEST 4: INSERT ---")
-
-        test_name = "TESTKATEGORIE_FIINDIT"
-
+        # TEST 3: Testdatensatz einfuegen
         cursor.execute(
-            "INSERT INTO categories (name, description) VALUES (%s, %s)",
-            (test_name, "Testeintrag zur Prüfung der Datenbankverbindung")
+            """
+            INSERT INTO categories (name, description)
+            VALUES (%s, %s)
+            """,
+            (
+                test_name,
+                "Automatischer FindIT-Datenbanktest",
+            ),
         )
-
         db.commit()
 
         inserted_id = cursor.lastrowid
 
-        print("Datensatz gespeichert!")
-        print("Neue ID:", inserted_id)
-
-        # TEST 5: SELECT
-        print("\n--- TEST 5: SELECT ---")
-
+        # TEST 4: Datensatz auslesen
         cursor.execute(
-            "SELECT id, name, description FROM categories WHERE id = %s",
-            (inserted_id,)
+            "SELECT id, name FROM categories WHERE id = %s",
+            (inserted_id,),
         )
 
         result = cursor.fetchone()
 
-        print("Ausgelesener Datensatz:", result)
+        assert result is not None
+        assert result[1] == test_name
 
-        # TEST 6: TESTDATENSATZ LÖSCHEN
-        print("\n--- TEST 6: AUFRÄUMEN ---")
-
+        # TEST 5: Datensatz loeschen
         cursor.execute(
             "DELETE FROM categories WHERE id = %s",
-            (inserted_id,)
+            (inserted_id,),
         )
-
         db.commit()
 
-        print("Testdatensatz wieder gelöscht!")
+        # TEST 6: Loeschung pruefen
+        cursor.execute(
+            "SELECT id FROM categories WHERE id = %s",
+            (inserted_id,),
+        )
 
-        cursor.close()
-        db.close()
+        assert cursor.fetchone() is None
 
-        print("\nAlle Datenbanktests abgeschlossen!")
+    finally:
+        if cursor is not None:
+            if db is not None and db.is_connected():
+                db.rollback()
+                cursor.execute(
+                    "DELETE FROM categories WHERE name = %s",
+                    (test_name,),
+                )
+                db.commit()
 
-    except mysql.connector.Error as err:
-        print("DATENBANKFEHLER:", err)
+            cursor.close()
 
-    except Exception as err:
-        print("FEHLER:", err)
-
-
-if __name__ == "__main__":
-    test_database()
+        if db is not None and db.is_connected():
+            db.close()
